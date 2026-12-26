@@ -37,9 +37,14 @@ It records decisions made by clinicians. It never suggests a diagnosis, a medica
 
 | | |
 |---|---|
-| ![Patient timeline](docs/screenshots/patient.jpg) Patient timeline | ![Visit](docs/screenshots/visit.jpg) Visit |
-| ![Data quality](docs/screenshots/quality.jpg) Data quality | ![Report](docs/screenshots/report.jpg) Medical activity report |
-| ![Excel import](docs/screenshots/import.jpg) Excel import | ![Audit log](docs/screenshots/audit.jpg) Audit log |
+| ![Visit with triage level, allergy notice and vital signs](docs/screenshots/visit.jpg) Visit: triage level, allergy notice, vital signs | ![Patient timeline](docs/screenshots/patient.jpg) Patient timeline |
+| ![Joining duplicate records](docs/screenshots/merge.jpg) Joining duplicate records | ![Data quality](docs/screenshots/quality.jpg) Data quality |
+| ![Medical activity report](docs/screenshots/report.jpg) Medical activity report | ![Excel import](docs/screenshots/import.jpg) Excel import |
+| ![Settings](docs/screenshots/settings.jpg) Settings | ![Audit log](docs/screenshots/audit.jpg) Audit log |
+
+<img src="docs/screenshots/letter.jpg" width="420" alt="Referral letter as PDF">
+
+Referral letter, printed as PDF
 
 ## Technology
 
