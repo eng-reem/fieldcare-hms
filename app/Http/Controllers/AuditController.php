@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\DataQualityIssue;
+use App\Models\Department;
 use App\Models\Diagnosis;
+use App\Models\Facility;
 use App\Models\FollowUp;
 use App\Models\LaboratoryResult;
+use App\Models\LaboratoryTest;
 use App\Models\MedicalHistory;
 use App\Models\Medication;
 use App\Models\Patient;
@@ -14,6 +17,7 @@ use App\Models\Prescription;
 use App\Models\Referral;
 use App\Models\User;
 use App\Models\Visit;
+use App\Models\VitalSign;
 use Illuminate\Http\Request;
 
 class AuditController extends Controller
@@ -49,6 +53,7 @@ class AuditController extends Controller
                 'Patient' => $this->label($type, Patient::withTrashed()->whereKey($ids)->get(), fn ($p) => [$p->patient_no, (clone $seen)->where('patients.id', $p->id)->exists() ? route('patients.show', $p->patient_no) : null]),
                 'Visit' => $this->label($type, Visit::withTrashed()->whereKey($ids)->get(), fn ($v) => [$v->visit_no, (clone $seen)->where('patients.id', $v->patient_id)->exists() ? route('visits.show', $v->visit_no) : null]),
                 'Prescription' => $this->label($type, Prescription::withTrashed()->with('visit')->whereHas('visit', fn ($q) => $q->whereIn('patient_id', $seen))->whereKey($ids)->get(), $visit),
+                'VitalSign' => $this->label($type, VitalSign::withTrashed()->with('visit')->whereHas('visit', fn ($q) => $q->whereIn('patient_id', $seen))->whereKey($ids)->get(), $visit),
                 'LaboratoryResult' => $this->label($type, LaboratoryResult::withTrashed()->with('visit')->whereHas('visit', fn ($q) => $q->whereIn('patient_id', $seen))->whereKey($ids)->get(), $visit),
                 'Referral' => $this->label($type, Referral::withTrashed()->whereKey($ids)->get(), fn ($r) => [$r->referral_no, null]),
                 'FollowUp' => $this->label($type, FollowUp::withTrashed()->with('patient')->whereKey($ids)->get(), fn ($r) => [$r->patient->patient_no, null]),
@@ -56,6 +61,9 @@ class AuditController extends Controller
                 'DataQualityIssue' => $this->label($type, DataQualityIssue::whereKey($ids)->get(), fn ($r) => [$r->issue_no, null]),
                 'Diagnosis' => $this->label($type, Diagnosis::withTrashed()->whereKey($ids)->get(), fn ($r) => [$r->name, null]),
                 'Medication' => $this->label($type, Medication::whereKey($ids)->get(), fn ($r) => [$r->name, null]),
+                'Facility' => $this->label($type, Facility::whereKey($ids)->get(), fn ($r) => [$r->name, null]),
+                'Department' => $this->label($type, Department::whereKey($ids)->get(), fn ($r) => [$r->name, null]),
+                'LaboratoryTest' => $this->label($type, LaboratoryTest::whereKey($ids)->get(), fn ($r) => [$r->name, null]),
                 'User' => $this->label($type, User::whereKey($ids)->get(), fn ($r) => [$r->name, null]),
                 default => [],
             };

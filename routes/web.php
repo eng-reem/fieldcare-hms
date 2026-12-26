@@ -5,13 +5,16 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LaboratoryController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientMergeController;
 use App\Http\Controllers\QualityController;
 use App\Http\Controllers\ReferenceController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VisitController;
+use App\Http\Controllers\VitalSignController;
 use App\Services\Importer;
 use App\Services\ReportStats;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +29,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::view('password', 'password')->name('password');
+    Route::put('password', [SessionController::class, 'password'])->middleware('throttle:10,1,password')->name('password.update');
     Route::get('dashboard', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
 
     Route::controller(PatientController::class)->prefix('patients')->group(function () {
@@ -41,6 +46,7 @@ Route::middleware('auth')->group(function () {
             Route::get('open', 'openForm')->name('patients.open');
             Route::post('open', 'open')->name('patients.open.store');
             Route::get('{patient}', 'show')->name('patients.show');
+            Route::get('{patient}/summary', 'summary')->middleware(['can:visits.view', 'throttle:30,1,papers'])->name('patients.summary');
         });
         Route::middleware('can:visits.manage')->scopeBindings()->group(function () {
             Route::get('{patient}/history/create', 'historyForm')->name('patients.history.create');
@@ -48,6 +54,11 @@ Route::middleware('auth')->group(function () {
             Route::get('{patient}/history/{history}/edit', 'historyForm')->name('patients.history.edit');
             Route::put('{patient}/history/{history}', 'historySave')->name('patients.history.update');
         });
+    });
+
+    Route::controller(PatientMergeController::class)->prefix('patients/{patient}/merge')->middleware('can:patients.merge')->group(function () {
+        Route::get('/', 'form')->name('patients.merge');
+        Route::post('/', 'store')->name('patients.merge.store');
     });
 
     Route::controller(VisitController::class)->group(function () {
@@ -67,6 +78,14 @@ Route::middleware('auth')->group(function () {
             Route::get('visits/export', 'export')->middleware(['can:exports.identifiable', 'throttle:10,1,lists'])->name('visits.export');
             Route::get('visits/{visit}', 'show')->name('visits.show');
         });
+    });
+
+    Route::controller(VitalSignController::class)->prefix('visits/{visit}/vital-signs')->middleware('can:visits.manage')->group(function () {
+        Route::get('create', 'form')->name('visits.vitals.create');
+        Route::post('/', 'save')->name('visits.vitals.store');
+        Route::get('{vital}/edit', 'form')->name('visits.vitals.edit');
+        Route::put('{vital}', 'save')->name('visits.vitals.update');
+        Route::delete('{vital}', 'archive')->name('visits.vitals.archive');
     });
 
     Route::controller(LaboratoryController::class)->group(function () {
@@ -94,6 +113,7 @@ Route::middleware('auth')->group(function () {
             Route::get('referrals', 'index')->name('referrals');
             Route::get('follow-ups', 'followUps')->name('referrals.follow-ups');
             Route::get('referrals/{referral}', 'show')->name('referrals.show');
+            Route::get('referrals/{referral}/letter', 'letter')->middleware('throttle:30,1,papers')->name('referrals.letter');
         });
     });
 
@@ -135,6 +155,16 @@ Route::middleware('auth')->group(function () {
                 Route::get("$list/{{$item}}/edit", "{$item}Form")->name("$list.edit");
                 Route::put("$list/{{$item}}", "{$item}Save")->name("$list.update");
             });
+        }
+    });
+
+    Route::controller(SettingsController::class)->prefix('settings')->name('settings')->middleware('can:settings.manage')->scopeBindings()->group(function () {
+        Route::get('/', 'index');
+        foreach (['facilities' => ['facilities', 'facility'], 'departments' => ['facilities/{facility}/departments', 'department'], 'tests' => ['tests', 'test']] as $list => [$path, $item]) {
+            Route::get("$path/create", "{$item}Form")->name(".$list.create");
+            Route::post($path, "{$item}Save")->name(".$list.store");
+            Route::get("$path/{{$item}}/edit", "{$item}Form")->name(".$list.edit");
+            Route::put("$path/{{$item}}", "{$item}Save")->name(".$list.update");
         }
     });
 

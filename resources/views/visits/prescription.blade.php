@@ -6,6 +6,7 @@
 @section('title', __($new ? 'ui.add_prescription' : 'ui.edit_prescription'))
 @section('content')
 <div class="page-head"><div><h1>{{ __($new ? 'ui.add_prescription' : 'ui.edit_prescription') }}</h1><x-patient-line :patient="$visit->patient"> · <bdi>{{ $visit->visit_no }}</bdi></x-patient-line></div></div>
+<x-allergies :patient="$visit->patient" remind />
 @if ($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first('items') ?: __('ui.check_form') }}</div>@endif
 <form method="POST" action="{{ $new ? route('visits.prescriptions.store', $visit) : route('visits.prescriptions.update', [$visit, $prescription]) }}">
     @csrf

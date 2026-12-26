@@ -118,6 +118,7 @@ class DatabaseSeeder extends Seeder
             $this->patients();
             $this->qualityExamples();
             $this->surveys();
+            $this->vitals();
         });
     }
 
@@ -319,6 +320,26 @@ class DatabaseSeeder extends Seeder
             for ($i = 0; $i < $count; $i++) {
                 $this->add('meal_survey_responses', ['meal_survey_id' => $id, 'facility_id' => $this->pick(array_values($this->facilities)), 'responded_on' => $this->today->subDays(mt_rand(0, 119))->toDateString(), 'gender' => $this->pick(['male', 'female']),
                     'age_group' => $this->pick(['15-24', '25-49', '25-49', '50-59', '60+']), 'answers' => json_encode(array_map(fn ($q) => $q['options'][$this->pick([0, 0, 0, 1, 1, 2])]['value'], array_column($questions, null, 'code')))]);
+            }
+        }
+    }
+
+    /** Measurements, triage levels and allergies. Values follow from the record number, so the rest of the demo data stays the same. */
+    private function vitals(): void
+    {
+        foreach (DB::table('visits')->where('status', '!=', 'cancelled')->whereNotNull('visit_date')->orderBy('id')->get() as $v) {
+            $n = $v->id * 7919 % 100;
+            if ($v->visit_type === 'emergency') {
+                DB::table('visits')->where('id', $v->id)->update(['triage' => $n < 15 ? 'red' : ($n < 55 ? 'yellow' : 'green')]);
+            }
+            if ($n < 80) {
+                $this->add('vital_signs', ['visit_id' => $v->id, 'measured_at' => substr($v->visit_date, 0, 10).' '.substr($v->visit_time ?? '09:00', 0, 5).':00', 'temperature' => 36.4 + $n % 25 / 10, 'pulse' => 66 + $n % 40,
+                    'respiratory_rate' => 14 + $n % 10, 'systolic' => 100 + $n % 45, 'diastolic' => 62 + $n % 28, 'oxygen_saturation' => 94 + $n % 6, 'notes' => 'Demo values', 'created_by' => $v->provider_id]);
+            }
+        }
+        foreach (DB::table('patients')->whereNull('deleted_at')->orderBy('id')->pluck('id') as $i => $id) {
+            if ($i % 12 === 5) {
+                $this->add('patient_medical_histories', ['patient_id' => $id, 'type' => 'allergy', 'description' => ['Penicillin (demo)', 'Sulfonamides (demo)', 'Peanuts (demo)'][$i % 3], 'is_current' => true]);
             }
         }
     }

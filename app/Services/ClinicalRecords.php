@@ -81,6 +81,7 @@ class ClinicalRecords
             'visit_time' => ['required', 'date_format:H:i'],
             'department_id' => ['required', Rule::in($departments->modelKeys())],
             'visit_type' => ['required', $list('visit_types')],
+            'triage' => ['nullable', $list('triage')],
             'provider_id' => ['nullable', 'required_without:provider_name', Rule::in(self::clinicians($user, $visit->provider_id)->keys())],
             'provider_name' => ['nullable', 'string', 'max:100'],
             'visit_status' => ['required', $list('visit_status')],
@@ -113,7 +114,7 @@ class ClinicalRecords
         });
         $data = $validator->validate();
 
-        $visit->fill(collect($data)->only('visit_date', 'visit_time', 'department_id', 'visit_type', 'chief_complaint', 'symptoms', 'clinical_notes', 'treatment_outcome', 'follow_up_date')->all()
+        $visit->fill(collect($data)->only('visit_date', 'visit_time', 'department_id', 'visit_type', 'triage', 'chief_complaint', 'symptoms', 'clinical_notes', 'treatment_outcome', 'follow_up_date')->all()
             + ['status' => $data['visit_status'], 'facility_id' => $departments->find($data['department_id'])->facility_id]
             + self::clinician($data, 'provider'));
         if ($visit->visit_time === substr((string) $visit->getRawOriginal('visit_time'), 0, 5)) {

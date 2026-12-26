@@ -64,6 +64,11 @@ class Visit extends Model
         return $this->hasMany(FollowUp::class);
     }
 
+    public function vitalSigns(): HasMany
+    {
+        return $this->hasMany(VitalSign::class)->orderBy('measured_at');
+    }
+
     public function laboratoryResults(): HasMany
     {
         return $this->hasMany(LaboratoryResult::class);

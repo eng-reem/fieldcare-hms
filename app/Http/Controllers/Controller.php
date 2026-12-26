@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
+use Mpdf\Mpdf;
 
 abstract class Controller
 {
@@ -55,6 +57,18 @@ abstract class Controller
         $limit = $request->user()->facilityLimit();
 
         return DB::table('departments')->when($limit !== null, fn ($q) => $q->where('facility_id', $limit))->orderBy('id')->pluck('name_'.app()->getLocale(), 'code');
+    }
+
+    /** An A4 PDF of titled tables: reports, patient summaries and referral letters. */
+    protected function paper(array $data, string $name)
+    {
+        File::ensureDirectoryExists($temp = storage_path('framework/cache/pdf'));
+        $pdf = new Mpdf(['tempDir' => $temp, 'format' => 'A4', 'autoScriptToLang' => true, 'autoLangToFont' => true, 'default_font' => 'dejavusans', 'margin_top' => 14, 'margin_bottom' => 18]);
+        $pdf->SetDirectionality(app()->getLocale() === 'ar' ? 'rtl' : 'ltr');
+        $pdf->SetTitle($data['title']);
+        $pdf->WriteHTML(view('reports.pdf', $data)->render());
+
+        return response($pdf->OutputBinaryData(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"fieldcare-$name-".today()->toDateString().'.pdf"']);
     }
 
     /** Sends a filtered list with patient identities as an Excel file, and records who took it. */

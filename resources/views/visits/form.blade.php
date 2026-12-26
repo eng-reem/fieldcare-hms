@@ -6,6 +6,7 @@
 @section('title', $new ? __('ui.add_visit') : __('ui.edit_visit'))
 @section('content')
 <div class="page-head"><div><h1>{{ $new ? __('ui.add_visit') : __('ui.edit_visit') }}@unless ($new) <bdi>{{ $visit->visit_no }}</bdi>@endunless</h1><x-patient-line :patient="$visit->patient" /></div></div>
+<x-allergies :patient="$visit->patient" />
 @if ($visit->patient->status === 'deceased')<div class="alert alert-warning">{{ __('ui.deceased_notice') }}</div>@endif
 @if ($errors->any())<div class="alert alert-danger" role="alert">{{ __('ui.check_form') }}</div>@endif
 <form method="POST" action="{{ $new ? route('visits.store', $visit->patient) : route('visits.update', $visit) }}">
@@ -16,6 +17,7 @@
         <x-field name="visit_time" type="time" :value="substr((string) $visit->visit_time, 0, 5)" required />
         <x-field name="department_id" :options="$departments->count() > 1 ? $departments->map(fn ($d) => $d->pluck('name', 'id')) : ($departments->first()?->pluck('name', 'id') ?? [])" :value="$visit->department_id" required />
         <x-field name="visit_type" :options="__('ui.visit_types')" :value="$visit->visit_type" required />
+        <x-field name="triage" :options="__('ui.triage')" :value="$visit->triage" :hint="__('ui.hints.triage')" />
         <x-field name="provider_id" :options="$clinicians" :value="$visit->provider_id" />
         <x-field name="provider_name" :value="$visit->provider_id ? null : $visit->provider_name" dir="auto" maxlength="100" :hint="__('ui.hints.clinician')" />
         <x-field name="visit_status" :options="__('ui.visit_status')" :value="$visit->status" required data-confirm="cancelled" :data-confirm-text="__('ui.confirm_cancel_visit')" />

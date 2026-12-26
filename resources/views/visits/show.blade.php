@@ -4,17 +4,22 @@
 <div class="panel patient-head">
     <span class="avatar" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></span>
     <div><h1><bdi>{{ $visit->visit_no }}</bdi></h1><x-patient-line :patient="$visit->patient" /></div>
+    @if ($visit->triage)<span class="badge-status triage-{{ $visit->triage }}">{{ __('ui.fields.triage') }}: {{ __("ui.triage.$visit->triage") }}</span>@endif
     <span class="badge-status {{ $visit->status }}">{{ __("ui.visit_status.$visit->status") }}</span>
     @if ($canEdit)<a class="btn btn-primary" href="{{ route('visits.edit', $visit) }}"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('ui.edit') }}</a>@endif
 </div>
+<x-allergies :patient="$visit->patient" />
 @if (! $canEdit && auth()->user()->can('visits.manage'))<div class="alert alert-info">{{ __('ui.read_only_visit', ['facility' => $visit->facility->name]) }}</div>@endif
 <section class="panel"><h2>{{ __('ui.sections.visit') }}</h2>
     <dl class="details">
         @foreach (['visit_date' => $visit->visit_date?->format('Y-m-d'), 'visit_time' => substr((string) $visit->visit_time, 0, 5), 'facility_id' => $visit->facility->name, 'department_id' => $visit->department->name, 'visit_type' => __("ui.visit_types.$visit->visit_type"),
-            'provider_id' => $visit->provider_name, 'treatment_outcome' => $visit->treatment_outcome ? __("ui.outcomes.$visit->treatment_outcome") : null, 'follow_up_date' => $visit->follow_up_date?->format('Y-m-d')] as $field => $value)
+            'triage' => $visit->triage ? __("ui.triage.$visit->triage") : null, 'provider_id' => $visit->provider_name, 'treatment_outcome' => $visit->treatment_outcome ? __("ui.outcomes.$visit->treatment_outcome") : null, 'follow_up_date' => $visit->follow_up_date?->format('Y-m-d')] as $field => $value)
             <div><dt>{{ __("ui.fields.$field") }}</dt><dd>@if ($value)<bdi>{{ $value }}</bdi>@else<span class="missing {{ $field === 'visit_date' ? '' : 'optional' }}">{{ __('ui.unknown') }}</span>@endif</dd></div>
         @endforeach
     </dl></section>
+<section class="panel"><div class="section-head"><h2>{{ __('ui.vital_signs') }}</h2>@if ($canEdit)<a class="btn btn-quiet" href="{{ route('visits.vitals.create', $visit) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('ui.add_vitals') }}</a>@endif</div>
+    @if ($visit->vitalSigns->isEmpty())<p class="empty">{{ __('ui.none_recorded') }}</p>@else @include('visits.vitals-table', ['vitals' => $visit->vitalSigns, 'edit' => $canEdit, 'links' => false]) @endif
+</section>
 <section class="panel"><h2>{{ __('ui.sections.clinical') }}</h2>
     @foreach (['chief_complaint', 'symptoms', 'clinical_notes'] as $field)
         <h3>{{ __("ui.fields.$field") }}</h3><p class="note-text" dir="auto">@if ($visit->$field){{ $visit->$field }}@else<span class="missing optional">{{ __('ui.unknown') }}</span>@endif</p>

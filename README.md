@@ -19,13 +19,18 @@ It records decisions made by clinicians. It never suggests a diagnosis, a medica
 | Area | What it does |
 |---|---|
 | Patients | Registration with a duplicate check across all facilities, search by Patient ID, MRN, National ID or name, medical history, visit timeline |
-| Visits | Several diagnoses for each visit, prescriptions, laboratory tests, outcome, follow-up date |
+| Visits | Triage level, vital signs, several diagnoses for each visit, prescriptions, laboratory tests, outcome, follow-up date |
+| Allergies | Shown at the top of the patient, the visit and the prescription form. The system does not compare them with the medications |
+| Duplicate records | Two records of one person are compared side by side and joined by an authorised person. The old number keeps working |
+| Printed papers | Patient summary and referral letter as PDF, in either language, without sensitive tests |
 | Reference lists | Diagnoses with ICD-10 codes, medications. A code that is in use cannot be changed |
 | Laboratory | Numeric and text results, results such as `<20`, sensitive tests hidden without permission |
 | Referrals and follow-up | Between departments or facilities, with tracked statuses. The receiving facility gets access to the patient |
 | Data quality | 14 checks, assignment, verification against the source document, resolution |
 | Reports | Patients, medical activity, laboratory, data quality, MEAL. On screen, print, PDF and Excel, each with its formula |
 | Excel | Templates, row-by-row check before anything is saved, a file of rejected rows, filtered exports |
+| Settings | Facilities, departments and laboratory tests. Each user can change their own password |
+| Backup | A compressed copy every night, and a command that puts it back |
 | Audit log | Who changed what, the old and new values, the reason, and every export or access from another facility |
 
 ## Screenshots
@@ -59,7 +64,16 @@ php artisan serve --port=8020
 
 Open http://localhost:8020. To start again with fresh demo data, run `php artisan migrate:fresh --seed`; this deletes everything in the database.
 
-The scheduler runs the quality checks every night and removes uploaded files that were not confirmed. On a server, run `php artisan schedule:run` every minute. To run the checks by hand: `php artisan quality:check`.
+The scheduler makes a backup and runs the quality checks every night, and removes uploaded files that were not confirmed. On a server, run `php artisan schedule:run` every minute. To run the checks by hand: `php artisan quality:check`.
+
+### Backup and restore
+
+```bash
+php artisan backup:run
+php artisan backup:restore FILE --database=another_empty_database
+```
+
+The first command saves a compressed copy in `storage/app/private/backups` and keeps the last 14. The second one, with `--database`, tries a backup without touching the live data; without it, it saves the current data and then replaces it. Set `MYSQL_BIN_PATH` in `.env` if `mysqldump` is not in the PATH, and `BACKUP_PATH` to keep the files on another disk. The files are not encrypted, so keep them on an encrypted disk.
 
 ### Demo accounts
 
@@ -69,7 +83,7 @@ The password of every demo account is the `DEMO_PASSWORD` constant in [DatabaseS
 |---|---|---|
 | Administrator | `admin@fieldcare.example` | Everything |
 | Data Entry Operator | `operator.north@fieldcare.example` | North Gaza: patients, visits, imports, issues assigned to them |
-| Data Entry Officer | `officer.city@fieldcare.example` | Gaza City: the same, plus closing issues, reference lists, exports, audit log |
+| Data Entry Officer | `officer.city@fieldcare.example` | Gaza City: the same, plus closing issues, joining duplicates, reference lists, exports, audit log |
 | Medical Staff | `medical.north@fieldcare.example` | North Gaza: clinical records, including sensitive tests |
 | MEAL Officer | `meal@fieldcare.example` | Totals and surveys of all facilities, without patient identities |
 
@@ -96,10 +110,11 @@ The [14 rules](docs/ARCHITECTURE.md#6-data-quality-rules) cover missing demograp
 php vendor/bin/pest
 ```
 
-The tests use an in-memory SQLite database and never touch the demo data. They cover permissions for each role, duplicate detection, validation, the audit log, each quality rule, report figures compared with a separate count, and imports.
+The tests use an in-memory SQLite database and never touch the demo data. They cover permissions for each role, duplicate detection, validation, the audit log, each quality rule, report figures compared with a separate count, imports, vital signs, joining records and printed papers.
 
 ## Limits
 
 - The ICD-10 and medication lists are small samples. Load the official lists before any real use.
-- There is no two-factor sign-in, no automatic backup, and no offline entry.
+- There is no two-factor sign-in and no offline entry.
+- Joining two records has no undo button. The audit log keeps where every visit came from.
 - A real deployment needs HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, a database user with limited rights, and a security review.

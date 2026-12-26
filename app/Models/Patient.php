@@ -39,7 +39,10 @@ class Patient extends Model
     {
         $like = fn (string $s) => '%'.addcslashes($s, '%_\\').'%';
         $query->when($text, fn ($q) => $q->where(fn ($q) => $q->whereIn('patient_no', [$text, strtoupper($text)])
-            ->orWhereIn('mrn', [$text, strtoupper($text)])->orWhere('national_id', $text)->orWhere('name_en', 'like', $like($text))
+            ->orWhereIn('mrn', [$text, strtoupper($text)])->orWhere('national_id', $text)
+            // The old numbers of a merged record find the one that was kept.
+            ->orWhereHas('mergedRecords', fn ($m) => $m->whereIn('patient_no', [$text, strtoupper($text)])->orWhereIn('mrn', [$text, strtoupper($text)])->orWhere('national_id', $text))
+            ->orWhere('name_en', 'like', $like($text))
             ->when(ArabicName::normalise($text), fn ($q, $key) => $q->orWhere('name_key', 'like', $like($key)))));
     }
 
@@ -71,12 +74,23 @@ class Patient extends Model
     {
         $limit = $user->facilityLimit();
         $query->when($limit !== null, fn ($q) => $q->where(fn ($q) => $q->where('patients.facility_id', $limit)
-            ->orWhereHas('visits', fn ($v) => $v->where('facility_id', $limit))->orWhereHas('referrals', fn ($r) => $r->where('to_facility_id', $limit)->where('status', '!=', 'cancelled'))->orWhereIn('patients.id', $user->openedPatients())));
+            ->orWhereHas('visits', fn ($v) => $v->where('facility_id', $limit))->orWhereHas('mergedRecords', fn ($m) => $m->where('facility_id', $limit))->orWhereHas('referrals', fn ($r) => $r->where('to_facility_id', $limit)->where('status', '!=', 'cancelled'))->orWhereIn('patients.id', $user->openedPatients())));
     }
 
     public function facility(): BelongsTo
     {
         return $this->belongsTo(Facility::class);
+    }
+
+    /** Archived duplicates that were joined to this record. */
+    public function mergedRecords(): HasMany
+    {
+        return $this->hasMany(self::class, 'merged_into_id')->onlyTrashed();
+    }
+
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'merged_into_id');
     }
 
     public function visits(): HasMany

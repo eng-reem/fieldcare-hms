@@ -175,7 +175,7 @@ class Importer
     private function visits(array $row, User $user, string $reason): void
     {
         $no = strtoupper((string) $row['patient']);
-        $patient = Patient::visibleTo($user)->where(fn ($q) => $q->where('patient_no', $no)->orWhere('mrn', $no))->first() ?? $this->fail('patient', __('ui.import_patient_missing'));
+        $patient = Patient::visibleTo($user)->where(fn ($q) => $q->where('patient_no', $no)->orWhere('mrn', $no)->orWhereHas('mergedRecords', fn ($m) => $m->where('patient_no', $no)->orWhere('mrn', $no)))->first() ?? $this->fail('patient', __('ui.import_patient_missing'));
         $facility = $user->facilityLimit() ?? Facility::where('code', strtoupper((string) $row['facility_code']))->value('id') ?? $this->fail('facility_code', __('ui.import_unknown_code', ['code' => $row['facility_code']]));
         $row['department_id'] = Department::where('facility_id', $facility)->where('code', strtoupper((string) $row['department_code']))->value('id') ?? $this->fail('department_code', __('ui.import_unknown_code', ['code' => $row['department_code']]));
         $diagnoses = [];

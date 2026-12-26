@@ -72,6 +72,8 @@ erDiagram
     VISITS ||--o{ VISIT_DIAGNOSES : records
     DIAGNOSES ||--o{ VISIT_DIAGNOSES : used_in
     ICD10_CODES ||--o{ DIAGNOSES : codes
+    VISITS ||--o{ VITAL_SIGNS : has
+    PATIENTS |o--o{ PATIENTS : merged_into
     VISITS ||--o{ PRESCRIPTIONS : has
     PRESCRIPTIONS ||--|{ PRESCRIPTION_ITEMS : contains
     MEDICATIONS ||--o{ PRESCRIPTION_ITEMS : used_in
@@ -100,7 +102,7 @@ Every table has `id`, `created_at` and `updated_at` unless noted. **FK** = forei
 |---|---|
 | `users` | name, email UQ, password (hashed), locale?, is_active, facility_id FK? |
 | `roles`, `permissions` and pivots | Provided by spatie/laravel-permission |
-| `facilities` | code UQ, name_en, name_ar, type (field_hospital, clinic, referral_hospital, laboratory), governorate, is_active |
+| `facilities` | code UQ, name_en, name_ar, type (field_hospital, medical_center, clinic), governorate, is_active |
 | `departments` | facility_id FK, code, name_en, name_ar, is_active; UQ (facility_id, code) |
 | `icd10_codes` | code UQ, title_en, title_ar?, chapter |
 | `diagnoses` | name_en IX, name_ar?, icd10_code_id FK?, category, is_active, SD |
@@ -111,14 +113,15 @@ Every table has `id`, `created_at` and `updated_at` unless noted. **FK** = forei
 
 | Table | Columns |
 |---|---|
-| `patients` | patient_no UQ, mrn? UQ, name_ar? IX, name_en? IX, name_key IX (normalised for matching), national_id? IX, date_of_birth?, reported_age?, gender?, nationality?, marital_status?, governorate? IX, city?, area?, address?, phone?, household_size?, children_count?, registration_date IX, facility_id FK, status (active, inactive, deceased), notes?, SD |
+| `patients` | patient_no UQ, mrn? UQ, name_ar? IX, name_en? IX, name_key IX (normalised for matching), national_id? IX, date_of_birth?, reported_age?, gender?, nationality?, marital_status?, governorate? IX, city?, area?, address?, phone?, household_size?, children_count?, registration_date IX, facility_id FK, merged_into_id FK patients?, status (active, inactive, deceased), notes?, SD |
 | `patient_medical_histories` | patient_id FK, type (chronic_condition, allergy, surgery, family_history, medication, other), description, onset_date?, is_current, SD |
 
 ### Clinical records
 
 | Table | Columns |
 |---|---|
-| `visits` | visit_no UQ, patient_id FK, visit_date? IX, visit_time?, facility_id FK, department_id FK, visit_type (new, follow_up, emergency), provider_id FK users?, provider_name?, status (open, completed, cancelled), chief_complaint?, symptoms?, clinical_notes?, treatment_outcome?, follow_up_date?, SD |
+| `visits` | visit_no UQ, patient_id FK, visit_date? IX, visit_time?, facility_id FK, department_id FK, visit_type (new, follow_up, emergency), triage? (red, yellow, green), provider_id FK users?, provider_name?, status (open, completed, cancelled), chief_complaint?, symptoms?, clinical_notes?, treatment_outcome?, follow_up_date?, SD |
+| `vital_signs` | visit_id FK, measured_at, temperature?, pulse?, respiratory_rate?, systolic?, diastolic?, oxygen_saturation?, weight?, height?, notes?, SD |
 | `visit_diagnoses` | visit_id FK, diagnosis_id FK?, documented_text?, is_primary; UQ (visit_id, diagnosis_id) |
 | `prescriptions` | prescription_no UQ, visit_id FK, prescribed_on, clinician_id FK users?, clinician_name?, notes?, SD |
 | `prescription_items` | prescription_id FK, medication_id FK, dosage, frequency, route, duration, quantity?, notes? |
@@ -149,6 +152,7 @@ V = view, E = create and edit, – = no access.
 |---|---|---|---|---|---|
 | Patients (identifiable) | V E | V E | V E | V | – |
 | Visits | V E | V E | V E | V E | – |
+| Vital signs and triage on a visit | V E | V E | V E | V E | – |
 | Diagnoses, prescriptions on a visit | V E | V E, as documented | V E | V E | – |
 | Laboratory results | V E | V E | V E | V E | – |
 | Sensitive laboratory results | V E | – | V E | V E | – |
@@ -160,7 +164,9 @@ V = view, E = create and edit, – = no access.
 | Identifiable exports | Yes | – | Yes | – | – |
 | Excel import | Yes | Yes | Yes | – | – |
 | Audit log | V | – | V | – | – |
+| Join duplicate patients | Yes | – | Yes, when both are within reach | – | – |
 | Users and roles | V E | – | – | – | – |
+| Settings: facilities, departments, tests | V E | – | – | – | – |
 
 The dashboard's recent registrations and visits appear only for users who may view patients.
 
@@ -243,6 +249,7 @@ Department filters do not apply to registration counts, because patients registe
 | 6 | Reports, MEAL surveys, PDF and print | Report figures match hand-counted test data |
 | 7 | Excel import and export, audit screen | Invalid rows are reported and nothing is overwritten |
 | 8 | Full test pass, documentation, screenshots | README is complete and the installation steps work from scratch |
+| 9 | Vital signs, triage, allergy notice, joining duplicates, settings, own password, printed papers, backup | A restored backup equals the original; a joined record loses nothing |
 
 ## 9. Current environment
 

@@ -9,6 +9,7 @@ use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\Referral;
 use App\Models\Visit;
+use App\Services\ClinicalPaper;
 use App\Services\ClinicalRecords;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -60,6 +61,14 @@ class ReferralController extends Controller
             'next' => $referral->nextStatuses($request->user()),
             'history' => AuditLog::with('user')->where('record_type', 'Referral')->where('record_id', $referral->id)->latest('id')->get(),
         ]);
+    }
+
+    /** The letter that goes with the patient to the receiving facility. */
+    public function letter(Referral $referral, ClinicalPaper $paper)
+    {
+        AuditLog::record('printed', $referral);
+
+        return $this->paper($paper->letter($referral), $referral->referral_no);
     }
 
     public function create(Request $request, Visit $visit)

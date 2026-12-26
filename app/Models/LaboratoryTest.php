@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class LaboratoryTest extends Model
 {
-    use BilingualName;
+    use Audited, BilingualName;
 
     protected $guarded = ['id'];
 

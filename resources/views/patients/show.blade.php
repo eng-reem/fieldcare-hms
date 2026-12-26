@@ -24,13 +24,16 @@
         <span><bdi class="code">{{ $patient->patient_no }}</bdi> · <bdi class="code">{{ $patient->mrn ?? 'MRN: '.__('ui.unknown') }}</bdi>@if ($patient->gender) · {{ __("ui.genders.$patient->gender") }}@endif @if ($patient->age !== null) · {{ __('ui.years', ['n' => $patient->age]) }}@endif</span>
     </div>
     <span class="badge-status {{ $patient->status }}">{{ __("ui.patient_statuses.$patient->status") }}</span>
+    @can('visits.view')<a class="btn btn-quiet" href="{{ route('patients.summary', $patient) }}"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('ui.summary') }}</a>@endcan
+    @can('patients.merge')<a class="btn btn-quiet" href="{{ route('patients.merge', $patient) }}"><i class="bi bi-intersect" aria-hidden="true"></i> {{ __('ui.merge') }}</a>@endcan
     @can('patients.manage')<a class="btn btn-primary" href="{{ route('patients.edit', $patient) }}"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('ui.edit') }}</a>@endcan
 </div>
+@can('visits.view')<x-allergies :patient="$patient" />@endcan
 @if ($missing = $patient->missingFields())
     <div class="alert alert-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ __('ui.missing_fields', ['fields' => collect($missing)->map(fn ($m) => __("ui.fields.$m"))->join(app()->getLocale() === 'ar' ? '، ' : ', ')]) }}</div>
 @endif
 <ul class="nav tabs" role="tablist">
-    @foreach (['overview', ...(auth()->user()->can('visits.view') ? ['timeline', 'medical_history', 'diagnoses', 'prescriptions'] : []), ...(auth()->user()->can('laboratory.view') ? ['laboratory'] : []), ...(auth()->user()->can('referrals.view') ? ['referrals'] : [])] as $tab)
+    @foreach (['overview', ...(auth()->user()->can('visits.view') ? ['timeline', 'vital_signs', 'medical_history', 'diagnoses', 'prescriptions'] : []), ...(auth()->user()->can('laboratory.view') ? ['laboratory'] : []), ...(auth()->user()->can('referrals.view') ? ['referrals'] : [])] as $tab)
         <li role="presentation"><button @class(['active' => $loop->first]) id="tab-{{ $tab }}" data-bs-toggle="tab" data-bs-target="#pane-{{ $tab }}" type="button" role="tab" aria-controls="pane-{{ $tab }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ __("ui.tabs.$tab") }}</button></li>
     @endforeach
 </ul>
@@ -50,7 +53,7 @@
     @foreach ($visits as $v)
         <li>
             <div class="when">@if ($v->visit_date){{ $v->visit_date->format('Y-m-d') }}@else<span class="missing">{{ __('ui.no_date') }}</span>@endif</div>
-            <div><a href="{{ route('visits.show', $v) }}"><b><bdi>{{ $v->visit_no }}</bdi></b></a> · {{ __("ui.visit_types.$v->visit_type") }} · {{ $v->department->name }} · {{ $v->facility->name }} <span class="badge-status {{ $v->status }}">{{ __("ui.visit_status.$v->status") }}</span>
+            <div><a href="{{ route('visits.show', $v) }}"><b><bdi>{{ $v->visit_no }}</bdi></b></a> · {{ __("ui.visit_types.$v->visit_type") }} · {{ $v->department->name }} · {{ $v->facility->name }} <span class="badge-status {{ $v->status }}">{{ __("ui.visit_status.$v->status") }}</span>@if ($v->triage) <span class="badge-status triage-{{ $v->triage }}">{{ __("ui.triage.$v->triage") }}</span>@endif
                 @if ($v->diagnoses->isNotEmpty())<div><i class="bi bi-journal-medical" aria-label="{{ __('ui.fields.diagnoses') }}"></i> {{ $v->diagnoses->pluck('label')->join(' · ') }}</div>@endif
                 @if ($v->prescriptions->isNotEmpty())<div><i class="bi bi-capsule" aria-label="{{ __('ui.prescriptions') }}"></i> {{ $v->prescriptions->flatMap->items->map(fn ($i) => $i->medication->name)->join(' · ') }}</div>@endif
                 @if ($v->laboratoryResults->isNotEmpty())<div><i class="bi bi-droplet-half" aria-label="{{ __('ui.laboratory_results') }}"></i> {{ $v->laboratoryResults->map(fn ($r) => $r->test->name.': '.($r->result !== null ? "\u{2066}$r->result $r->unit\u{2069}" : __("ui.lab_status.$r->status")))->join(' · ') }}</div>@endif
@@ -59,6 +62,10 @@
     @endforeach
         <li><div class="when">{{ $patient->registration_date->format('Y-m-d') }}</div><div>{{ __('ui.registered_at', ['facility' => $patient->facility->name]) }}</div></li>
     </ol>
+</section></div>
+<div class="tab-pane" id="pane-vital_signs" role="tabpanel" aria-labelledby="tab-vital_signs"><section class="panel"><h2>{{ __('ui.vital_signs') }}</h2>
+    @php($vitals = $visits->flatMap(fn ($v) => $v->vitalSigns->each->setRelation('visit', $v))->sortByDesc('measured_at'))
+    @if ($vitals->isEmpty())<p class="empty">{{ __('ui.none_recorded') }}</p>@else @include('visits.vitals-table', ['edit' => false, 'links' => true]) @endif
 </section></div>
 <div class="tab-pane" id="pane-medical_history" role="tabpanel" aria-labelledby="tab-medical_history"><section class="panel">
     <div class="section-head"><h2>{{ __('ui.tabs.medical_history') }}</h2>@can('visits.manage')<a class="btn btn-quiet" href="{{ route('patients.history.create', $patient) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('ui.add_history') }}</a>@endcan</div>

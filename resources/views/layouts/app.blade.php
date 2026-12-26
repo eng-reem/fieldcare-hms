@@ -6,7 +6,7 @@
         'records' => ['patients' => ['people', 'patients.view'], 'visits' => ['clipboard2-pulse', 'visits.view'], 'laboratory' => ['droplet-half', 'laboratory.view'],
             'referrals' => ['arrow-left-right', 'referrals.view'], 'diagnoses' => ['journal-medical', 'diagnoses.view']],
         'information' => ['quality' => ['patch-check', 'quality.view'], 'reports' => ['bar-chart', 'reports.view'], 'imports' => ['file-earmark-spreadsheet', 'imports.manage']],
-        'system' => ['audit' => ['clock-history', 'audit.view'], 'users' => ['person-gear', 'users.manage']],
+        'system' => ['audit' => ['clock-history', 'audit.view'], 'users' => ['person-gear', 'users.manage'], 'settings' => ['gear', 'settings.manage']],
     ];
     $user = auth()->user();
 @endphp
@@ -47,6 +47,7 @@
                 <div class="dropdown-menu dropdown-menu-end">
                     <div class="px-3 py-2"><b dir="auto">{{ $user->name }}</b><br><small class="text-secondary">{{ $user->getRoleNames()->map(fn ($r) => __("ui.roles.$r"))->join(' · ') }}</small></div>
                     <hr class="dropdown-divider">
+                    <a class="dropdown-item" href="{{ route('password') }}"><i class="bi bi-key" aria-hidden="true"></i> {{ __('ui.change_password') }}</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> {{ __('ui.sign_out') }}</button></form>
                 </div>
             </div>

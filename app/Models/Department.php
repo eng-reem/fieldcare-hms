@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Department extends Model
 {
-    use BilingualName;
+    use Audited, BilingualName;
 
     protected $guarded = ['id'];
+
+    protected $casts = ['is_active' => 'boolean'];
 
     public function facility(): BelongsTo
     {

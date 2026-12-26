@@ -32,6 +32,7 @@
         @endforeach
         @if ($others = $issue->details['others'] ?? [])<div><dt>{{ __('ui.other_records') }}</dt><dd>@foreach ($others as $no)<a href="{{ $user->facilityLimit() === null || \App\Models\Patient::visibleTo($user)->where('patient_no', $no)->exists() ? route('patients.show', $no) : route('patients.open', ['patient_no' => $no]) }}"><bdi>{{ $no }}</bdi></a> @endforeach</dd></div>@endif
     </dl>
+    @if ($others && $p && ! $p->trashed() && $user->can('patients.merge'))@foreach ($others as $no)<a class="btn btn-quiet mt-3" href="{{ route('patients.merge', [$p, 'with' => $no]) }}"><i class="bi bi-intersect" aria-hidden="true"></i> {{ __('ui.merge_with', ['no' => $no]) }}</a>@endforeach @endif
     <div @class(['alert mt-3', 'alert-warning' => $found, 'alert-success' => ! $found])>{{ __($found ? 'ui.problem_there' : 'ui.problem_gone') }}</div>
     @if ($edit)<a class="btn btn-quiet" href="{{ $edit }}"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('ui.correct_record') }}</a><small class="text-secondary">{{ __('ui.correct_hint') }}</small>@endif
 </section>

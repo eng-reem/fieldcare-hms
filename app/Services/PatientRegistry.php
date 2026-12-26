@@ -19,8 +19,10 @@ class PatientRegistry
     {
         return Cache::lock('patient-registry', 15)->block(10, function () use ($patient, $confirmed) {
             if ($patient->national_id && $patient->isDirty('national_id')) {
-                $other = Patient::withTrashed()->with('facility')->where('national_id', $patient->national_id)->whereKeyNot($patient->id)->first();
+                $other = Patient::withTrashed()->with('facility')->where('national_id', $patient->national_id)->whereKeyNot($patient->id)
+                    ->where(fn ($q) => $q->whereNull('merged_into_id')->orWhere('merged_into_id', '!=', $patient->id ?? 0))->first();
                 if ($other) {
+                    $other = $other->mergedInto ?? $other;
                     throw ValidationException::withMessages(['national_id' => __('ui.duplicate_national_id', ['no' => $other->patient_no, 'facility' => $other->facility->name])]);
                 }
             }
@@ -52,7 +54,7 @@ class PatientRegistry
         $short = fn (Patient $p) => array_filter([$p->name_ar ? ArabicName::shortKey($p->name_ar) : null, $p->name_en ? ArabicName::shortKey($p->name_en) : null]);
         $born = $patient->date_of_birth;
 
-        return Patient::withTrashed()->with('facility')->whereKeyNot($patient->id)
+        return Patient::withTrashed()->with('facility')->whereNull('merged_into_id')->whereKeyNot($patient->id)
             ->where(fn ($q) => $q->where('name_key', $patient->nameKey())
                 ->when($patient->name_en, fn ($q, $name) => $q->orWhere('name_en', $name))
                 ->when($born, fn ($q) => $q->orWhereDate('date_of_birth', $born->toDateString())))

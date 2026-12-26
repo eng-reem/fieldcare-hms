@@ -8,6 +8,7 @@ use App\Models\Facility;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
 use App\Models\User;
+use App\Services\ClinicalPaper;
 use App\Services\PatientRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -74,13 +75,21 @@ class PatientController extends Controller
             'patient' => $patient,
             // The whole organisation's record of this patient; visits without a date come first.
             'visits' => $user->can('visits.view') ? $patient->visits()
-                ->with(['facility', 'department', 'diagnoses.diagnosis.icd10', 'prescriptions.items.medication', 'laboratoryResults' => fn ($q) => $q->visibleTo($user)->with('test')])
+                ->with(['facility', 'department', 'diagnoses.diagnosis.icd10', 'vitalSigns', 'prescriptions.items.medication', 'laboratoryResults' => fn ($q) => $q->visibleTo($user)->with('test')])
                 ->orderByRaw('visit_date is not null')->latest('visit_date')->latest('visit_time')->get() : collect(),
             'history' => $user->canAny(['patients.manage', 'audit.view'])
                 ? AuditLog::with('user')->where(fn ($q) => $q->where(fn ($q) => $q->where('record_type', 'Patient')->where('record_id', $patient->id))
                     ->orWhere(fn ($q) => $q->where('record_type', 'MedicalHistory')->whereIn('record_id', $patient->medicalHistories()->withTrashed()->select('id'))))
                     ->latest('id')->limit(100)->get() : null,
         ]);
+    }
+
+    /** A printed summary for the patient or the next clinician. */
+    public function summary(Patient $patient, ClinicalPaper $paper)
+    {
+        AuditLog::record('printed', $patient);
+
+        return $this->paper($paper->summary($patient), $patient->patient_no);
     }
 
     public function openForm(Request $request)

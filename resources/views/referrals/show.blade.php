@@ -5,6 +5,7 @@
     <span class="avatar" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
     <div><h1><bdi>{{ $referral->referral_no }}</bdi></h1><x-patient-line :patient="$referral->patient" /></div>
     <span class="badge-status {{ $referral->status }}">{{ __("ui.referral_status.$referral->status") }}</span>
+    <a class="btn btn-quiet" href="{{ route('referrals.letter', $referral) }}"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('ui.letter') }}</a>
     @if ($referral->editableBy(auth()->user()))<a class="btn btn-primary" href="{{ route('referrals.edit', $referral) }}"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('ui.edit') }}</a>@endif
 </div>
 <section class="panel"><dl class="details">

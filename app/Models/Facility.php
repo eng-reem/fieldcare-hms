@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Facility extends Model
 {
-    use BilingualName;
+    use Audited, BilingualName;
 
     protected $guarded = ['id'];
+
+    protected $casts = ['is_active' => 'boolean'];
 
     public function departments(): HasMany
     {

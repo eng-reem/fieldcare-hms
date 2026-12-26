@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class VisitController extends Controller
 {
-    private const FILTERS = ['q', 'from', 'to', 'facility', 'department', 'visit_type', 'status'];
+    private const FILTERS = ['q', 'from', 'to', 'facility', 'department', 'visit_type', 'triage', 'status'];
 
     public function index(Request $request)
     {
@@ -40,7 +40,7 @@ class VisitController extends Controller
             ->when($f['from'], fn ($q, $v) => $q->where('visit_date', '>=', $v))->when($f['to'], fn ($q, $v) => $q->where('visit_date', '<=', $v))
             ->when($f['facility'], fn ($q, $v) => $q->where('facility_id', $v))
             ->when($f['department'], fn ($q, $v) => $q->whereHas('department', fn ($d) => $d->where('code', $v)))
-            ->when($f['visit_type'], fn ($q, $v) => $q->where('visit_type', $v))->when($f['status'], fn ($q, $v) => $q->where('status', $v))
+            ->when($f['visit_type'], fn ($q, $v) => $q->where('visit_type', $v))->when($f['triage'], fn ($q, $v) => $q->where('triage', $v))->when($f['status'], fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw('visit_date is not null')->latest('visit_date')->latest('visit_time')->latest('id');
     }
 
@@ -48,16 +48,16 @@ class VisitController extends Controller
     {
         $f = $this->filters($request, self::FILTERS);
 
-        return $this->download('visits', ['visit_no', 'patient_no', 'mrn', 'name', 'visit_date', 'visit_time', 'facility_id', 'department_id', 'visit_type', 'provider_id', 'visit_status', 'chief_complaint', 'symptoms', 'clinical_notes', 'diagnoses', 'treatment_outcome', 'follow_up_date'], $f,
-            $this->query($f, $request->user()), fn (Visit $v) => [$v->visit_no, $v->patient->patient_no, $v->patient->mrn, $v->patient->name, $v->visit_date?->toDateString(), substr((string) $v->visit_time, 0, 5), $v->facility->name, $v->department->name, __("ui.visit_types.$v->visit_type"), $v->provider_name,
+        return $this->download('visits', ['visit_no', 'patient_no', 'mrn', 'name', 'visit_date', 'visit_time', 'facility_id', 'department_id', 'visit_type', 'triage', 'provider_id', 'visit_status', 'chief_complaint', 'symptoms', 'clinical_notes', 'diagnoses', 'treatment_outcome', 'follow_up_date'], $f,
+            $this->query($f, $request->user()), fn (Visit $v) => [$v->visit_no, $v->patient->patient_no, $v->patient->mrn, $v->patient->name, $v->visit_date?->toDateString(), substr((string) $v->visit_time, 0, 5), $v->facility->name, $v->department->name, __("ui.visit_types.$v->visit_type"), $v->triage ? __("ui.triage.$v->triage") : null, $v->provider_name,
                 __("ui.visit_status.$v->status"), $v->chief_complaint, $v->symptoms, $v->clinical_notes, $v->diagnoses->map(fn ($d) => $d->label)->join('; '), $v->treatment_outcome ? __("ui.outcomes.$v->treatment_outcome") : null, $v->follow_up_date?->toDateString()]);
     }
 
     public function show(Request $request, Visit $visit)
     {
         $user = $request->user();
-        $visit->load(['patient', 'facility', 'department', 'diagnoses.diagnosis.icd10', 'prescriptions.items.medication', 'laboratoryResults' => fn ($q) => $q->visibleTo($user)->with('test', 'facility'), 'referrals' => fn ($q) => $q->with('fromFacility', 'toFacility'), 'followUps.visit.facility', 'followUps.completedVisit']);
-        $records = ['Visit' => [$visit->id], 'Prescription' => $visit->prescriptions()->withTrashed()->pluck('id'), 'LaboratoryResult' => $visit->laboratoryResults->pluck('id')];
+        $visit->load(['patient.medicalHistories', 'vitalSigns.author', 'facility', 'department', 'diagnoses.diagnosis.icd10', 'prescriptions.items.medication', 'laboratoryResults' => fn ($q) => $q->visibleTo($user)->with('test', 'facility'), 'referrals' => fn ($q) => $q->with('fromFacility', 'toFacility'), 'followUps.visit.facility', 'followUps.completedVisit']);
+        $records = ['Visit' => [$visit->id], 'VitalSign' => $visit->vitalSigns()->withTrashed()->pluck('id'), 'Prescription' => $visit->prescriptions()->withTrashed()->pluck('id'), 'LaboratoryResult' => $visit->laboratoryResults->pluck('id')];
 
         return view('visits.show', [
             'visit' => $visit,

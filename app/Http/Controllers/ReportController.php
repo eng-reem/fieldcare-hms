@@ -8,10 +8,8 @@ use App\Models\Facility;
 use App\Services\ReportStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
-use Mpdf\Mpdf;
 
 class ReportController extends Controller
 {
@@ -33,13 +31,8 @@ class ReportController extends Controller
     {
         $data = $this->data($request, $report);
         AuditLog::record('exported', null, ['new_values' => ['file' => "report-$report.pdf"]]);
-        File::ensureDirectoryExists($temp = storage_path('framework/cache/pdf'));
-        $pdf = new Mpdf(['tempDir' => $temp, 'format' => 'A4', 'autoScriptToLang' => true, 'autoLangToFont' => true, 'default_font' => 'dejavusans', 'margin_top' => 14, 'margin_bottom' => 18]);
-        $pdf->SetDirectionality(app()->getLocale() === 'ar' ? 'rtl' : 'ltr');
-        $pdf->SetTitle($data['title']);
-        $pdf->WriteHTML(view('reports.pdf', $data)->render());
 
-        return response($pdf->OutputBinaryData(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"fieldcare-$report-".today()->toDateString().'.pdf"']);
+        return $this->paper($data, $report);
     }
 
     private function data(Request $request, string $report): array
