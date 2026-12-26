@@ -51,7 +51,7 @@
                 </div>
             </div>
         </header>
-        <main id="main">@if (session('success'))<div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>@endif
+        <main id="main">@if (session('expired'))<div class="alert alert-warning" role="alert">{{ session('expired') }}</div>@endif @if (session('success'))<div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>@endif
             @yield('content')</main>
         <footer>{{ __('ui.demo_notice') }}</footer>
     </div>

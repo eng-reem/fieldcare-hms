@@ -31,6 +31,18 @@ beforeEach(function () {
     $this->sheet = fn ($response) => IOFactory::load($response->assertOk()->getFile()->getPathname())->getSheet(0)->toArray();
 });
 
+it('names the row when the same person is twice in one file, not a number that does not exist yet', function () {
+    $this->actingAs($this->clerk);
+    $next = Patient::max('patient_no');
+    ($this->upload)('patients', [
+        ($this->person)(['national_id' => '012345678']),
+        ($this->person)(['name_en' => 'Someone Else', 'date_of_birth' => '1970-01-01', 'national_id' => '012345678']),
+        ($this->person)(),
+    ])->assertSessionHasNoErrors();
+    $this->get('/imports/'.($this->batch)()->id)->assertOk()->assertSee('Row 2 of this file has the same National ID.')
+        ->assertSee('Possible duplicate of row 2 of this file')->assertDontSee('FC-'.sprintf('%06d', (int) substr($next, 3) + 1));
+});
+
 it('checks patients first, then saves only the valid rows', function () {
     $this->actingAs($this->clerk);
     $existing = Patient::whereNotNull('national_id')->first();

@@ -56,6 +56,7 @@ class DashboardStats
                 'facility' => $this->byFacility(),
                 'diagnoses' => $this->diagnoses(),
             ],
+            // Shown only to people who may see patients.
             'recentPatients' => Patient::with('facility')->visibleTo($this->user)
                 ->whereIn('id', (clone $registered)->select('p.id'))->latest('registration_date')->latest('id')->limit(6)->get(),
             'recentVisits' => Visit::with('patient', 'facility')->visibleTo($this->user)

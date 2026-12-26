@@ -17,6 +17,7 @@
             <img src="{{ asset('logo.svg') }}" width="64" height="64" alt="">
             <h1 dir="ltr">FieldCare HMS</h1>
             <p class="text-secondary">{{ __('ui.tagline') }}</p>
+            @if (session('expired'))<div class="alert alert-warning" role="alert">{{ session('expired') }}</div>@endif
             @if ($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
             <label class="form-label" for="email">{{ __('ui.email') }}</label>
             <input class="form-control mb-3" id="email" name="email" type="email" dir="ltr" value="{{ old('email') }}" autocomplete="username" required autofocus>

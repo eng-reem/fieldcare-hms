@@ -162,7 +162,7 @@ V = view, E = create and edit, – = no access.
 | Audit log | V | – | V | – | – |
 | Users and roles | V E | – | – | – | – |
 
-The dashboard's recent registrations and visits show patient numbers only, unless the user may view identifiable patients.
+The dashboard's recent registrations and visits appear only for users who may view patients.
 
 ## 5. Main workflows
 

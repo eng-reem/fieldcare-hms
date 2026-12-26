@@ -62,6 +62,7 @@
     @endforeach
 </div>
 
+@if ($showNames)
 <div class="recent">
     @foreach (['recent_patients' => $recentPatients, 'recent_visits' => $recentVisits] as $key => $rows)
         @php($isVisit = $key === 'recent_visits')
@@ -69,14 +70,14 @@
             <h2>{{ __("ui.$key") }}</h2>
             @if ($rows->isEmpty())<p class="empty">{{ __('ui.no_data') }}</p>@else
             <div class="table-responsive"><table class="table">
-                <thead><tr>@if ($isVisit)<th>{{ __('ui.visit_no') }}</th>@endif<th>{{ __('ui.patient_no') }}</th>@if ($showNames)<th>{{ __('ui.name') }}</th>@endif<th>{{ __('ui.date') }}</th><th>{{ $isVisit ? __('ui.status') : __('ui.facility') }}</th></tr></thead>
+                <thead><tr>@if ($isVisit)<th>{{ __('ui.visit_no') }}</th>@endif<th>{{ __('ui.patient_no') }}</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.date') }}</th><th>{{ $isVisit ? __('ui.status') : __('ui.facility') }}</th></tr></thead>
                 <tbody>
                 @foreach ($rows as $row)
                     @php($patient = $isVisit ? $row->patient : $row)
                     <tr>
-                        @if ($isVisit)<td>@if ($showNames)<a href="{{ route('visits.show', $row) }}"><bdi class="code">{{ $row->visit_no }}</bdi></a>@else<bdi class="code">{{ $row->visit_no }}</bdi>@endif</td>@endif
-                        <td>@if ($showNames)<a href="{{ route('patients.show', $patient) }}"><bdi class="code">{{ $patient->patient_no }}</bdi></a>@else<bdi class="code">{{ $patient->patient_no }}</bdi>@endif</td>
-                        @if ($showNames)<td><bdi>{{ $patient->name ?? __('ui.unknown') }}</bdi></td>@endif
+                        @if ($isVisit)<td><a href="{{ route('visits.show', $row) }}"><bdi class="code">{{ $row->visit_no }}</bdi></a></td>@endif
+                        <td><a href="{{ route('patients.show', $patient) }}"><bdi class="code">{{ $patient->patient_no }}</bdi></a></td>
+                        <td><bdi>{{ $patient->name ?? __('ui.unknown') }}</bdi></td>
                         <td class="text-nowrap">{{ $day($isVisit ? $row->visit_date : $row->registration_date) }}</td>
                         <td>@if ($isVisit)<span class="badge-status {{ $row->status }}">{{ __("ui.visit_status.$row->status") }}</span>@else{{ $row->facility->name }}@endif</td>
                     </tr>
@@ -87,6 +88,7 @@
         </section>
     @endforeach
 </div>
+@endif
 @endsection
 @push('scripts')
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>

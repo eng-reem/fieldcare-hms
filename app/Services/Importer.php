@@ -102,14 +102,20 @@ class Importer
         return $old->count();
     }
 
+    /** @var array<int, int> Patients added by the file being read: id => Excel row */
+    private array $added = [];
+
+    private int $line = 0;
+
     private function process(int $batch, string $type, array $rows, User $user, bool $commit): int
     {
         set_time_limit(300);
-        $errors = [];
+        $errors = $this->added = [];
         $count = ['invalid' => 0, 'duplicate' => 0];
         DB::beginTransaction();
         try {
             foreach ($rows as $number => $row) {
+                $this->line = $number;
                 try {
                     DB::transaction(fn () => $this->{$type}($row, $user, __('ui.import_reason', ['batch' => $batch, 'row' => $number])));
                 } catch (ValidationException $e) {
@@ -154,14 +160,16 @@ class Importer
         $request->setUserResolver(fn () => $user)->setRouteResolver(fn () => null)->setContainer(app())->setRedirector(app('redirect'))->validateResolved();
         $data = $request->safe()->except('reason');
         if (! empty($data['national_id']) && $other = Patient::withTrashed()->firstWhere('national_id', $data['national_id'])) {
+            isset($this->added[$other->id]) && $this->fail('duplicate', __('ui.import_same_id', ['row' => $this->added[$other->id]]));
             $this->fail('duplicate', __('ui.duplicate_national_id', ['no' => $other->patient_no, 'facility' => $other->facility->name]));
         }
         $patient = new Patient($data + ['facility_id' => $user->facilityLimit(), 'status' => 'active']);
         $patient->auditReason = $reason;
         $similar = $this->registry->save($patient, false);
         if ($similar->isNotEmpty()) {
-            $this->fail('duplicate', __('ui.import_similar', ['no' => $similar->pluck('patient_no')->join(', ')]));
+            $this->fail('duplicate', __('ui.import_similar', ['no' => $similar->map(fn ($p) => isset($this->added[$p->id]) ? __('ui.import_row', ['row' => $this->added[$p->id]]) : $p->patient_no)->join(', ')]));
         }
+        $this->added[$patient->id] = $this->line;
     }
 
     private function visits(array $row, User $user, string $reason): void

@@ -37,7 +37,7 @@ Route::middleware('auth')->group(function () {
         });
         Route::middleware('can:patients.view')->group(function () {
             Route::get('/', 'index')->name('patients');
-            Route::get('export', 'export')->middleware(['can:exports.identifiable', 'throttle:10,1'])->name('patients.export');
+            Route::get('export', 'export')->middleware(['can:exports.identifiable', 'throttle:10,1,lists'])->name('patients.export');
             Route::get('open', 'openForm')->name('patients.open');
             Route::post('open', 'open')->name('patients.open.store');
             Route::get('{patient}', 'show')->name('patients.show');
@@ -64,14 +64,14 @@ Route::middleware('auth')->group(function () {
         });
         Route::middleware('can:visits.view')->group(function () {
             Route::get('visits', 'index')->name('visits');
-            Route::get('visits/export', 'export')->middleware(['can:exports.identifiable', 'throttle:10,1'])->name('visits.export');
+            Route::get('visits/export', 'export')->middleware(['can:exports.identifiable', 'throttle:10,1,lists'])->name('visits.export');
             Route::get('visits/{visit}', 'show')->name('visits.show');
         });
     });
 
     Route::controller(LaboratoryController::class)->group(function () {
         Route::get('laboratory', 'index')->middleware('can:laboratory.view')->name('laboratory');
-        Route::get('laboratory/export', 'export')->middleware(['can:laboratory.view', 'can:exports.identifiable', 'throttle:10,1'])->name('laboratory.export');
+        Route::get('laboratory/export', 'export')->middleware(['can:laboratory.view', 'can:exports.identifiable', 'throttle:10,1,lists'])->name('laboratory.export');
         Route::middleware('can:laboratory.manage')->group(function () {
             Route::get('visits/{visit}/laboratory/create', 'form')->name('laboratory.create');
             Route::post('visits/{visit}/laboratory', 'save')->name('laboratory.store');
@@ -109,15 +109,15 @@ Route::middleware('auth')->group(function () {
             Route::get('surveys/{survey}', 'surveyForm')->whereNumber('survey')->name('reports.survey');
             Route::post('surveys/{survey}', 'surveySave')->whereNumber('survey')->name('reports.survey.store');
         });
-        Route::get('{report}/excel', 'excel')->whereIn('report', ReportStats::TYPES)->middleware('throttle:20,1')->name('reports.excel');
-        Route::get('{report}/pdf', 'pdf')->whereIn('report', ReportStats::TYPES)->middleware('throttle:20,1')->name('reports.pdf');
+        Route::get('{report}/excel', 'excel')->whereIn('report', ReportStats::TYPES)->middleware('throttle:20,1,reports')->name('reports.excel');
+        Route::get('{report}/pdf', 'pdf')->whereIn('report', ReportStats::TYPES)->middleware('throttle:20,1,reports')->name('reports.pdf');
         Route::get('{report?}', 'show')->whereIn('report', ReportStats::TYPES)->name('reports');
     });
 
     Route::controller(ImportController::class)->prefix('imports')->middleware('can:imports.manage')->group(function () {
         Route::get('/', 'index')->name('imports');
         Route::get('template/{type}', 'template')->whereIn('type', Importer::TYPES)->name('imports.template');
-        Route::post('/', 'store')->middleware('throttle:20,1')->name('imports.store');
+        Route::post('/', 'store')->middleware('throttle:20,1,imports')->name('imports.store');
         Route::get('{batch}', 'show')->whereNumber('batch')->name('imports.show');
         Route::post('{batch}/confirm', 'confirm')->whereNumber('batch')->name('imports.confirm');
         Route::delete('{batch}', 'discard')->whereNumber('batch')->name('imports.discard');
@@ -146,3 +146,6 @@ Route::middleware('auth')->group(function () {
         Route::put('{user}', 'update')->name('users.update');
     });
 });
+
+// Inside the web group, so that an unknown address also gets the reader's language.
+Route::fallback(fn () => abort(404));

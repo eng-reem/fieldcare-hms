@@ -133,3 +133,21 @@ it('keeps audit entries unchangeable', function () {
     AuditLog::record('test');
     AuditLog::first()->update(['action' => 'x']);
 })->throws(LogicException::class);
+
+it('shows error pages in the language of the reader, with the security headers', function () {
+    $meal = User::firstWhere('email', 'meal@fieldcare.example');
+    $clerk = User::firstWhere('email', 'operator.north@fieldcare.example');
+    foreach ([[$meal, '/patients', 403], [$clerk, '/patients/FC-999999', 404], [$clerk, '/no-such-page', 404]] as [$user, $url, $status]) {
+        foreach (['ar' => 'rtl', 'en' => 'ltr'] as $locale => $dir) {
+            $user->update(['locale' => $locale]);
+            $this->actingAs($user->fresh())->get($url)->assertStatus($status)->assertSee("dir=\"$dir\"", false)
+                ->assertSee(trans("ui.errors.$status.0", [], $locale))->assertSee(trans('ui.errors.home', [], $locale))
+                ->assertHeader('X-Frame-Options', 'DENY')->assertHeader('Content-Security-Policy');
+        }
+    }
+});
+
+it('shows no patient numbers on the dashboard without access to patients', function () {
+    ($this->as)('meal')->get('/dashboard')->assertOk()->assertDontSee(__('ui.recent_patients'))->assertDontSee('FC-0');
+    ($this->as)('admin')->get('/dashboard')->assertOk()->assertSee(__('ui.recent_patients'))->assertSee('FC-0');
+});
